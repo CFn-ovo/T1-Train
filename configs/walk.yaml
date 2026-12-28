@@ -1,0 +1,121 @@
+# Booster T1 Omnidirectional Walk configuration (MJX + Brax Asymmetric PPO)
+# Strictly aligned with RCSSServerMJ (50 Hz) and XiangruiJiang/ApolloCodebase:
+#   ONNX Input:  [1, 78]  (gyro[3], gravity[3], cmd[3], q-q0[23], dq[23], prev_act[23]; head zeroed)
+#   ONNX Output: [1, 23]  (target_q = DEFAULT_POS_RAD + clip(act, -5, 5) * 0.25)
+
+task: walk
+seed: 42
+xml_path: assets/t1/t1_mjx.xml
+eval_xml_path: assets/t1/t1_rcsssmj_scene.xml
+
+env:
+  # Default: train 12 leg DoFs and zero-pad upper body/head inside exported [1, 23] ONNX.
+  # Switch to "body21" to also train arms + waist while keeping identical [1, 78] -> [1, 23] ONNX contract.
+  active_dof_mode: legs12
+  sim_dt: 0.005
+  n_substeps: 4          # 50 Hz control (0.02 s) matching RCSSServerMJ
+  episode_length: 1000   # 20 s per episode
+  action_scale: 0.25     # ApolloCodebase WalkRunner::kActionScale
+  action_clip: 5.0       # ApolloCodebase WalkRunner clamp [-5, 5]
+
+  # Command ranges strictly matching ApolloCodebase WalkRunner::compute_velocity_command
+  command:
+    vx_range: [-0.5, 1.0]
+    vy_range: [-0.5, 0.5]
+    wz_range: [-0.5, 0.5]
+    stand_still_prob: 0.12
+    resample_interval_steps: 250   # resample every 5.0 s
+
+  # Gait & posture targets
+  target_torso_height: 0.64
+  min_torso_height: 0.34
+  max_tilt_gravity_z: -0.45        # terminate if torso tilts > ~63 deg
+  gait_period_s: 0.72              # natural T1 walking stride period
+  target_foot_swing_height: 0.095
+
+  # Competition-grade Sim2Sim domain randomization (MJX -> RCSSServerMJ CPU)
+  domain_randomization:
+    enabled: true
+    friction_range: [0.65, 1.25]
+    torso_mass_offset_kg: [-1.5, 1.5]
+    dof_damping_scale_range: [0.85, 1.15]
+    init_qpos_noise_rad: 0.05
+    init_qvel_noise: 0.05
+    obs_gyro_noise_std: 0.04
+    obs_gravity_noise_std: 0.025
+    obs_qpos_noise_std: 0.015
+    obs_qvel_noise_std: 0.12
+    action_delay_prob: 0.5         # 0 or 1 control-step latency randomization
+    push_enabled: true
+    push_interval_steps: 150       # random velocity impulse every 3.0 s
+    push_vel_xy_max: 0.45          # m/s planar disturbance
+
+  rewards:
+    tracking_lin_vel: 2.0
+    tracking_ang_vel: 1.2
+    tracking_sigma: 0.20
+    alive: 0.6
+    orientation: -2.5
+    torso_height: -3.0
+    lin_vel_z: -1.5
+    ang_vel_xy: -0.15
+    feet_air_time: 1.0
+    feet_phase_clearance: 0.8
+    feet_slip: -0.3
+    stand_still: -0.8
+    action_rate: -0.025
+    torques: -0.00015
+    dof_pos_limits: -1.5
+    joint_deviation_hip_yaw_roll: -0.15
+    termination: -10.0
+
+ppo:
+  # Asymmetric Actor-Critic network architecture (clean MLP -> fast static ONNX export)
+  policy_hidden_layer_sizes: [256, 256, 128]
+  value_hidden_layer_sizes: [512, 256, 128]
+  activation: elu
+  normalize_observations: true
+  learning_rate: 3.0e-4
+  entropy_cost: 0.008
+  discounting: 0.99
+  gae_lambda: 0.95
+  clipping_epsilon: 0.2
+  reward_scaling: 1.0
+  max_grad_norm: 1.0
+  unroll_length: 20
+  num_updates_per_batch: 4
+
+# Auto-selected GPU presets (overridable via CLI flags or --preset)
+presets:
+  a100:
+    num_envs: 4096
+    batch_size: 1024
+    num_minibatches: 32
+    num_timesteps: 120000000
+    num_evals: 24
+  l4:
+    num_envs: 2048
+    batch_size: 512
+    num_minibatches: 32
+    num_timesteps: 80000000
+    num_evals: 20
+  t4:
+    num_envs: 1024
+    batch_size: 256
+    num_minibatches: 32
+    num_timesteps: 50000000
+    num_evals: 16
+  cpu:
+    num_envs: 32
+    batch_size: 32
+    num_minibatches: 4
+    num_timesteps: 64000
+    num_evals: 4
+  smoke_test:
+    num_envs: 4
+    batch_size: 4
+    num_minibatches: 2
+    unroll_length: 8
+    episode_length: 64
+    num_timesteps: 256
+    num_evals: 2

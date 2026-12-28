@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "t1-train"
+version = "0.1.0"
+description = "MuJoCo MJX + Brax PPO Walk and Get-Up RL training pipeline for Booster T1 aligned with RCSSServerMJ and ApolloCodebase"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = [
+    "mujoco==3.5.0",
+    "mujoco-mjx==3.5.0",
+    "rcsssmj==0.2.1",
+    "jax>=0.4.30",
+    "brax>=0.12.0",
+    "flax>=0.8.0",
+    "optax>=0.2.0",
+    "numpy>=1.26.0",
+    "scipy>=1.11.0",
+    "onnx>=1.16.0",
+    "onnxruntime>=1.18.0",
+    "pyyaml>=6.0",
+    "matplotlib>=3.8.0",
+    "imageio>=2.34.0",
+    "imageio-ffmpeg>=0.4.9",
+    "tensorboardX>=2.6.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "nbformat>=5.10.0",
+]
+
+[project.scripts]
+t1-train = "t1_train.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

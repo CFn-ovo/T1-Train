@@ -1,0 +1,28 @@
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Python caches
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+build/
+dist/
+
+# Training runs, checkpoints, and large generated artifacts
+runs/
+outputs/
+wandb/
+*.mp4
+*.gif
+
+# Keep sample smoke-test reports only if explicitly committed
+.ipynb_checkpoints/
+.DS_Store
+MUJOCO_LOG.TXT
+console.log
