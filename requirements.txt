@@ -1,0 +1,23 @@
+# Core simulation & RoboCup 3D server (pinned together to avoid mujoco/mujoco-core ABI mismatch)
+mujoco==3.5.0
+mujoco-mjx==3.5.0
+rcsssmj==0.2.1
+
+# JAX / Brax RL training
+jax>=0.4.30
+brax>=0.12.0
+flax>=0.8.0
+optax>=0.2.0
+
+# Deployment export & inference verification
+onnx>=1.16.0
+onnxruntime>=1.18.0
+
+# Config, logging, evaluation & video rendering
+numpy>=1.26.0
+scipy>=1.11.0
+pyyaml>=6.0
+matplotlib>=3.8.0
+imageio>=2.34.0
+imageio-ffmpeg>=0.4.9
+tensorboardX>=2.6.0
